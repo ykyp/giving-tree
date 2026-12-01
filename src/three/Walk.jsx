@@ -25,6 +25,13 @@ export function walkToPoi(id) {
   walkTo(p.stand[0], p.stand[1], id)
 }
 /** Walk to a spot in front of an ornament and look at it. */
+/** From anywhere in the square: start walking (if not already) and head for a place, e.g. the postbox. */
+export function goToPoi(id) {
+  const s = useStore.getState()
+  if (s.phase === 'explore' && s.exploreMode === 'walk') return walkToPoi(id)
+  useStore.setState({ walkGoal: id, exploreMode: 'walk', focus: null, poi: null }) // picked up when walking starts
+  if (s.phase !== 'explore') s.setPhase('explore')
+}
 export function walkToOrnament(wp, hook) {
   const h = shared.hooks[hook]; const s = { x: h.p.x + h.n.x * 2.6, z: h.p.z + h.n.z * 2.6 }
   walkTo(s.x, s.z); walk.lookAfter = wp.clone()
@@ -41,6 +48,8 @@ export default function Walk() {
     walk.pos.set(inside ? c.x : 0, 0, inside ? c.z : (view === 'tree' ? 20 : 19)); collide(walk.pos)
     const d = V(); camera.getWorldDirection(d); walk.yaw = inside ? Math.atan2(-d.x, -d.z) : 0; walk.pitch = inside ? clamp(Math.asin(d.y), -.5, .5) : -.04
     walk.target = null; walk.look = inside ? null : V(0, 6.8, 0); walk.from = { p: c.clone(), q: camera.quaternion.clone(), fov: camera.fov }; walk.enter = now(); shared.scene = scene
+    // somewhere to go straight away (the postbox from "Write to Santa", or /t/<tree>?at=post)
+    const goal = useStore.getState().walkGoal; if (goal) { useStore.setState({ walkGoal: null }); walkToPoi(goal) }
     return () => { walk.target = null; camera.fov = 40; camera.updateProjectionMatrix() }
   }, [])
 

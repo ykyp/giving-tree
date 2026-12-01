@@ -46,6 +46,8 @@ export const copy = {
   /** The message that goes with an ornament made for a friend. */
   sentMessage: ({ to, late }) => `${to}, I made you an ornament on the Giving Tree, with a wish under it. Hang it to keep the wish${late ? '' : ' and open it on Christmas morning'} 🎁`,
   /** The message that goes with the link of a tree made for a group. */
+  /** Letters to Santa: what the writer sends to the one person who will read it. */
+  santaKey: ({ santa }) => `${santa}, I've written my letter to Santa, and this year Santa is you. Only you can open it, so keep it to yourself 🎅✉️`,
   treeInvite: ({ name }) => `Hang your ornament on ${name}, our tree on the Giving Tree. Add your wish, and open everyone else's 🎄`,
   /** What the square says before Christmas, instead of a greeting that would be early. */
   countdown: ({ days }) => days > 1 ? `${days} days to Christmas` : days === 1 ? 'Christmas is tomorrow' : 'Merry Christmas',

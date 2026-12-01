@@ -1,7 +1,7 @@
 // Every server rule. No platform code here: the Vercel function, the Vite dev server and the single-file demo all
 // call handle() with a request and a repository (server/repo-memory.js or server/repo-postgres.js).
 import { RELEASE_UTC, FROZEN_UTC, isReleased, YEAR } from '../shared/season.js'
-import { WISH_MAX, BRANCH_MAX, flagWish, badName } from '../shared/moderation.js'
+import { WISH_MAX, LETTER_MAX, BRANCH_MAX, flagWish, badName } from '../shared/moderation.js'
 import { copy } from '../shared/copy.js'
 import { page, pages, sitemap } from '../shared/shell.js'
 import { treeSlug } from '../shared/slug.js'
@@ -13,7 +13,7 @@ const EVENTS = new Set(['share_v1', 'share_v2', 'saved_calendar', 'saved_selfsen
 // how the 3D scene behaved on a visitor's device: counted, never tied to the device (specs/012-production-scene)
 export const SCENE_EVENTS = ['no_webgl', 'gl_lost', 'gl_restored', 'scene_error', 'chunk_error', 'tier_low']
 // per device: 3 cards a day on a tree, 10 wishes an hour (40 on a tree for your own people, where everyone wishes everyone), 2 new trees a day
-const LIMITS = { report: [36e5, 5], card: [864e5, 3], wish: [36e5, 10], wishOwn: [36e5, 40], tree: [864e5, 2], log: [6e4, 20], scene: [864e5, 12] }
+const LIMITS = { report: [36e5, 5], card: [864e5, 3], wish: [36e5, 10], wishOwn: [36e5, 40], tree: [864e5, 2], log: [6e4, 20], scene: [864e5, 12], letter: [864e5, 5] }
 const REPORTS_TO_TAKE_DOWN = 3
 const TREE_NAME_MAX = 40
 const ALPHABET = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -126,6 +126,8 @@ async function route(req, repo, env, ctx) {
   // ---- page addresses: one document for people and search engines alike (specs/003, contracts/pages.md) ----
   if (GET && a === 'page') {
     const html = (p, cache) => ({ type: 'text/html; charset=utf-8', text: page(p, origin), status: p.status, headers: { 'cache-control': cache || 'no-store', ...(p.noindex ? { 'x-robots-tag': 'noindex' } : {}) } })
+    if (b1 === 'santa') return html(pages.santa(), 'public, s-maxage=300')
+    if (b1 === 's') { const l = await repo.getLetter(String(b2 || '')); if (!l || l.status !== 'ok') return html(pages.missing('letter')); return html(pages.letter({ from: l.from, santa: l.santa })) } // names only: never the words, and loading it opens nothing
     if (b1 === 'about') return html(pages.about({ operator: env.operator, contact: env.contact }), 'public, s-maxage=300')
     if (b1 === 't') { const tree = await repo.getTree(String(b2 || '')); if (!tree || !tree.published) return html(pages.missing('tree')); return html(pages.tree({ tree: treeView(tree), counts: await repo.counts(tree.slug) }), 'public, s-maxage=60') }
     if (b1 === 'c') {
@@ -140,7 +142,7 @@ async function route(req, repo, env, ctx) {
     if (b1 === 'w') { const w = await repo.getSentWish(String(b2 || '')); if (!w || w.status === 'rejected') return html(pages.missing('wish')); return html(pages.sent({ sent: w, tree: treeView(await repo.getTree(w.tree)) })) }
     return html(pages.missing('page'))
   }
-  if (GET && a === 'robots') return { type: 'text/plain; charset=utf-8', text: `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /me/\nDisallow: /w/\nDisallow: /ops\n\nSitemap: ${origin}/sitemap.xml\n`, headers: { 'cache-control': 'public, s-maxage=3600' } }
+  if (GET && a === 'robots') return { type: 'text/plain; charset=utf-8', text: `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /me/\nDisallow: /w/\nDisallow: /s/\nDisallow: /ops\n\nSitemap: ${origin}/sitemap.xml\n`, headers: { 'cache-control': 'public, s-maxage=3600' } }
   if (GET && a === 'sitemap') return { type: 'application/xml; charset=utf-8', text: sitemap(origin), headers: { 'cache-control': 'public, s-maxage=3600' } }
 
   // ---- trees people create ----
@@ -157,6 +159,29 @@ async function route(req, repo, env, ctx) {
     const tree = await treeBySlug(repo, b1)
     if (tree.kind !== 'global' && await repo.reportTree(tree.slug, device, t) >= REPORTS_TO_TAKE_DOWN) await repo.takeDownTree(tree.slug, t)
     return { ok: true }
+  }
+
+  // ---- letters to Santa (specs/017-letters-to-santa): one writer, and one reader chosen by the writer ----
+  if (POST && a === 'letter' && !b1) {
+    if (t >= FROZEN_UTC) throw fail(410, 'frozen')
+    const tree = await treeBySlug(repo, body.tree || 'global'), from = firstName(body.from), santa = firstName(body.santa), text = String(body.text || '').trim()
+    if (!from || badName(from) || !santa || badName(santa)) throw fail(400, 'bad_name')
+    if (!text || text.length > LETTER_MAX) throw fail(400, 'bad_letter')
+    await limit(repo, device, 'letter', null, t)
+    return repo.postLetter({ tree: tree.slug, from, santa, text, device, at: t }) // { token }: the key the writer hands to their Santa
+  }
+  if (a === 'letter' && b1) {
+    let l = await repo.getLetter(b1); if (!l || l.status !== 'ok') throw fail(404, 'no_letter')
+    const mine = l.device === device, tr = await repo.getTree(l.tree), env = { from: l.from, santa: l.santa, tree: { slug: tr.slug, name: tr.name } }
+    // Looking never opens it and never shows the words, except to the device that wrote them.
+    if (GET && !b2) return mine ? { ...env, state: 'mine', text: l.text, readAt: l.readAt } : l.reader === device ? { ...env, state: 'open', text: l.text } : { ...env, state: l.reader ? 'taken' : 'sealed' }
+    if (POST && b2 === 'open') {
+      if (mine) throw fail(400, 'own_letter')
+      if (!l.reader) { await repo.openLetter(l.token, device, t); l = await repo.getLetter(l.token) } // the first device wins; everyone reads back who that was
+      if (l.reader !== device) throw fail(409, 'taken')
+      return { ...env, text: l.text }
+    }
+    if (POST && b2 === 'report') { if (l.reader !== device) throw fail(403, 'not_yours'); await repo.reportLetter(l.token); return { ok: true } }
   }
 
   // ---- a wish for someone who has no ornament yet ----

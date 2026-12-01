@@ -47,6 +47,7 @@ export const useStore = create((set, get) => ({
   mine: null, cardP: null, parent: null, thanksFrom: null, me: null, parcels: [], wishOpen: null, branchName: null,
   // wishing: the ornaments on this tree this phone has wished, the one being wished now, and the name last signed with
   lit: false, starred: false, // this phone has already lit this tree / put its star on
+  santa: false, walkGoal: null, // santa: the letter-to-Santa desk is open; walkGoal: a place to walk to as soon as walking starts
   wished: [], wishTo: null, treeShare: false, reading: null, // reading: { id, name, text } the ornament's wish being read
   wisher: lsGet('gt3-wisher') || '', made: null,
   branchView: null, // { hook, owner?, kids } the branch shown on the tree (no owner: the hero ornament is the owner)
@@ -85,7 +86,9 @@ export const useStore = create((set, get) => ({
     const m = location.pathname.match(/^\/(c|me|t)\/([\w-]+)/), q = new URLSearchParams(location.search)
     if (m?.[1] === 'me') return get().openMe(m[2])
     if (m?.[1] === 'c') return get().openCard(m[2], { thanks: q.has('t'), preview: q.has('preview') })
-    return get().openTree(m?.[1] === 't' ? m[2] : 'global')
+    await get().openTree(m?.[1] === 't' ? m[2] : 'global')
+    // /t/<tree>?at=post: straight into the square, walking to the Letters to Santa postbox
+    if (q.get('at') === 'post' && !get().unreachable && get().clock.phase !== 'keepsake') { set({ walkGoal: 'post', exploreMode: 'walk', focus: null, poi: null }); get().setPhase('explore') }
   },
   tickClock: () => { const c = clockOf(clockNow()), o = get().clock; if (c.phase !== o.phase || c.pulse !== o.pulse || c.day !== o.day) set({ clock: c }) },
 

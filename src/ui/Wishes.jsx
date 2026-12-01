@@ -10,6 +10,7 @@ import { WISH_MAX } from '../../shared/moderation.js'
 import { YEAR } from '../../shared/season.js'
 import { daysFromDay } from '../../shared/season.js'
 import ShareRow from './ShareRow'
+import { goToPoi } from '../three/Walk'
 import { calendarLinks } from '../../shared/calendar.js'
 
 const FORM_ERRORS = { bad_name: "That name can't be used. Try your first name.", already: "You've already left a wish here.", own_card: "This is your own ornament. Ask someone else to leave you a wish.", bad_wish: 'Keep it to 140 characters.', frozen: 'The tree has closed for this year.', slow_down: 'Slow down a little and try again shortly.' }
@@ -98,6 +99,7 @@ function NextSteps({ onAsk, onKey, onWalk }) {
       {others && <button type="button" className="btn ghost" onClick={() => setPeople(true)}>Wish someone on this tree</button>}</>
       : <button type="button" className="btn primary" onClick={onAsk}><Share />Share my ornament</button>}
     <div className="btnrow"><button type="button" className="btn ghost" onClick={onWalk}>Walk around</button><button type="button" className="btn ghost" onClick={onKey}>Keep my key</button></div>
+    {s.clock.phase !== 'keepsake' && <button type="button" className="btn text" onClick={() => goToPoi('post')}>✉️ Write a letter to Santa</button>}
     {people && <People onClose={() => setPeople(false)} />}
   </>)
 }

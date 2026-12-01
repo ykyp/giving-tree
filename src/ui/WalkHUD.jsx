@@ -67,7 +67,9 @@ export function PoiCard({ brand, onOwn, bottom }) {
   let title, text, action = null
   if (poi === 'tree') { title = tree.name; text = counts.ornaments ? `${counts.ornaments.toLocaleString('en-GB')} ${counts.ornaments === 1 ? 'ornament' : 'ornaments'}, each one hung by someone. ${words.treeLine({ giving: tree.giving, counts })}.` : 'No ornaments yet. Be the first to hang one.'
     action = heroHook < 0 ? ['Hang your own ornament', onOwn] : ['Look closer', () => useStore.setState({ exploreMode: 'orbit', poi: null })] }
-  else if (poi === 'post') { title = 'Letters to Santa'; text = 'Hang an ornament and the people you invite can leave you a wish for Christmas morning.'; if (heroHook < 0) action = ['Hang an ornament', onOwn] }
+  else if (poi === 'post') { const n = counts.letters || 0; title = 'Letters to Santa'
+    text = `${n ? `${n.toLocaleString('en-GB')} ${n === 1 ? 'letter' : 'letters'} posted here so far. ` : ''}Write to Santa and choose the one person who is Santa this year. Only they can open it.`
+    action = ['Write a letter to Santa', () => useStore.setState({ santa: true, poi: null })] }
   else if (stall) { title = stall.name; text = `${stall.sell}. Warm hands, cold noses.` }
   else if (poi === 'rink') { title = 'Skating rink'; text = 'Round and round under the lights. Mind the corners.' }
   else if (poi === 'carousel') { title = 'The carousel'; text = 'Painted horses, brass poles and a waltz on repeat.' }

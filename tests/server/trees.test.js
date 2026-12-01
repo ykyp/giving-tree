@@ -5,7 +5,7 @@ import { world, ADMIN } from './helpers.js'
 test('trees: the global tree exists, is unbranded and has giving off', async () => {
   const { call } = world(), t = (await call('GET', 'tree/global')).json
   assert.deepEqual(t.tree, { slug: 'global', name: 'The Giving Tree', kind: 'global', giving: null })
-  assert.deepEqual(t.counts, { ornaments: 0, wishes: 0 }); assert.deepEqual(t.ornaments, [])
+  assert.deepEqual(t.counts, { ornaments: 0, wishes: 0, letters: 0 }); assert.deepEqual(t.ornaments, [])
 })
 
 test('trees: a community tree is created by an operator, with a filtered name and giving off', async () => {

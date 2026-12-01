@@ -32,8 +32,9 @@ export function postgresRepo(sql, { now = Date.now } = {}) {
     },
     async counts(slug) {
       const [r] = await sql`select (select count(*) from cards where tree = ${slug} and not hidden)::int as ornaments,
-        (select count(*) from wishes w join cards c on c.id = w.card_id where c.tree = ${slug} and w.status = 'ok')::int as wishes`
-      return { ornaments: r.ornaments, wishes: wiped() ? 0 : r.wishes }
+        (select count(*) from wishes w join cards c on c.id = w.card_id where c.tree = ${slug} and w.status = 'ok')::int as wishes,
+        (select count(*) from letters where tree = ${slug} and status = 'ok')::int as letters`
+      return { ornaments: r.ornaments, wishes: wiped() ? 0 : r.wishes, letters: wiped() ? 0 : r.letters }
     },
     async latestOrnaments(slug, since = 0, n = 120) {
       const rows = await sql`select c.id, c.name, c.design, c.hook, c.parent, c.at, w.body as wish from cards c left join wishes w on w.card_id = c.id and w.kind = 'self' and w.status = 'ok'
@@ -73,6 +74,12 @@ export function postgresRepo(sql, { now = Date.now } = {}) {
     async decideWish(id, status) { return (await sql`update wishes set status = ${status} where id = ${id} returning status`)[0]?.status || null },
     async oldestWaiting() { const [r] = await sql`select min(at) as at from wishes where status = 'review'`; return wiped() || r.at == null ? null : Number(r.at) },
 
+    // ---- letters to Santa: one writer, one reader ----
+    async postLetter({ tree, from, santa, text, device, at }) { const token = rid(24); await sql`insert into letters (token, tree, from_name, santa_name, body, device, at) values (${token}, ${tree}, ${from}, ${santa}, ${text}, ${device}, ${at})`; return { token } },
+    async getLetter(token) { if (wiped()) return null; const r = (await sql`select * from letters where token = ${token}`)[0]; return r ? { token: r.token, tree: r.tree, from: r.from_name, santa: r.santa_name, text: r.body, device: r.device, reader: r.reader, readAt: r.read_at == null ? null : Number(r.read_at), status: r.status, at: Number(r.at) } : null },
+    /** One statement, so two phones racing cannot both win. */
+    async openLetter(token, device, at) { await sql`update letters set reader = ${device}, read_at = ${at} where token = ${token} and reader is null and device <> ${device} and status = 'ok'` },
+    async reportLetter(token) { await sql`update letters set status = 'reported' where token = ${token}` },
     // ---- wishes sent to someone who has no ornament yet ----
     async sendWish({ tree, from, to, text, design = null, device, status, at }) { const token = rid(24); await sql`insert into sent_wishes (token, tree, from_name, to_name, body, design, device, status, at) values (${token}, ${tree}, ${from}, ${to}, ${text}, ${design}, ${device}, ${status}, ${at})`; return { token } },
     /** Never includes the words. */

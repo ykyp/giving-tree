@@ -11,6 +11,7 @@ import { shared } from '../three/shared'
 import { crowd } from '../three/Crowd'
 import { PoiLabels, Minimap, PoiCard } from './WalkHUD'
 import { walkToOrnament } from '../three/Walk'
+import LetterDesk from './LetterDesk'
 
 const startOwn = () => useStore.getState().beginOwn()
 
@@ -69,6 +70,10 @@ export default function Overlay({ brand }) {
       {phase === 'selfwish' && <SelfCoda />}
       {phase === 'explore' && (view === 'keepsake' ? <Keepsake brand={brand} /> : <Explore brand={brand} />)}
       {s.treeShare && <TreeSheet onClose={() => useStore.setState({ treeShare: false })} />}
+      {s.santa && <div className="sheetmodal" role="dialog" aria-label="A letter to Santa"><div className="sm-in">
+        <button type="button" className="x" aria-label="Close" onClick={() => useStore.setState({ santa: false })}>×</button>
+        <LetterDesk tree={s.tree.slug} treeName={s.tree.name} onDone={() => useStore.setState({ santa: false })} />
+      </div></div>}
       {s.reading && <ReadWish />}
       {s.wishTo && <WishTo />}
       <Labels />
