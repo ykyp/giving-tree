@@ -23,6 +23,8 @@ const Scene = lazy(() => import('./App').catch(e => {
 const Ops = lazy(() => import('./pages/Ops'))
 const path = location.pathname
 watchErrors()
-const Page = /^\/about\/?$/.test(path) ? About : /^\/santa\/?$/.test(path) ? Santa : /^\/s\//.test(path) ? Letter : /^\/ops\/?$/.test(path) && !DEMO ? Ops : DEMO || /^\/(t|c|me)\//.test(path) ? Scene : /^\/w\//.test(path) ? SentWish : Home
+// A letter to Santa opens at the postbox in the village; without 3D (or with ?plain) it opens as a plain page.
+const has3d = (() => { try { return !!document.createElement('canvas').getContext('webgl2') } catch (e) { return false } })(), plainLetter = /[?&]plain\b/.test(location.search)
+const Page = /^\/about\/?$/.test(path) ? About : /^\/santa\/?$/.test(path) ? Santa : /^\/s\//.test(path) && (plainLetter || !has3d) ? Letter : /^\/ops\/?$/.test(path) && !DEMO ? Ops : DEMO || /^\/(t|c|me|s)\//.test(path) ? Scene : /^\/w\//.test(path) ? SentWish : Home
 const Loading = () => <main className="pre"><h1>The Giving Tree</h1><p className="fine">The tree is loading.</p></main>
 createRoot(document.getElementById('root')).render(<Suspense fallback={<Loading />}><Page /></Suspense>)

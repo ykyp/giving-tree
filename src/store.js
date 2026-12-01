@@ -47,6 +47,7 @@ export const useStore = create((set, get) => ({
   mine: null, cardP: null, parent: null, thanksFrom: null, me: null, parcels: [], wishOpen: null, branchName: null,
   // wishing: the ornaments on this tree this phone has wished, the one being wished now, and the name last signed with
   lit: false, starred: false, // this phone has already lit this tree / put its star on
+  letter: null, // a letter to Santa being opened at the postbox: { token, from, santa, tree, state, … } as the server described it
   santa: false, walkGoal: null, // santa: the letter-to-Santa desk is open; walkGoal: a place to walk to as soon as walking starts
   wished: [], wishTo: null, treeShare: false, reading: null, // reading: { id, name, text } the ornament's wish being read
   wisher: lsGet('gt3-wisher') || '', made: null,
@@ -83,12 +84,19 @@ export const useStore = create((set, get) => ({
   },
   /**  /  the global tree  ·  /t/{slug}  a community's tree  ·  /c/{id}  a card  ·  /me/{token}  your own branch  */
   route: async () => {
-    const m = location.pathname.match(/^\/(c|me|t)\/([\w-]+)/), q = new URLSearchParams(location.search)
+    const m = location.pathname.match(/^\/(c|me|t|s)\/([\w-]+)/), q = new URLSearchParams(location.search)
+    if (m?.[1] === 's') return get().openLetterKey(m[2])
     if (m?.[1] === 'me') return get().openMe(m[2])
     if (m?.[1] === 'c') return get().openCard(m[2], { thanks: q.has('t'), preview: q.has('preview') })
     await get().openTree(m?.[1] === 't' ? m[2] : 'global')
     // /t/<tree>?at=post: straight into the square, walking to the Letters to Santa postbox
     if (q.get('at') === 'post' && !get().unreachable && get().clock.phase !== 'keepsake') { set({ walkGoal: 'post', exploreMode: 'walk', focus: null, poi: null }); get().setPhase('explore') }
+  },
+  /** /s/<key>: a letter to Santa. Looks at it (which opens nothing), goes to its tree and walks to the postbox, where it is opened. */
+  openLetterKey: async token => {
+    let l = null; try { l = await apiGet(`letter/${token}`) } catch (e) { if (e.code !== 'no_letter') return set({ unreachable: true }) }
+    await get().openTree(l ? l.tree.slug : 'global'); if (get().unreachable) return
+    set({ letter: { token, ...(l || { state: 'missing', tree: { slug: get().tree.slug, name: get().tree.name } }) }, walkGoal: 'post', exploreMode: 'walk', focus: null, poi: null }); get().setPhase('explore')
   },
   tickClock: () => { const c = clockOf(clockNow()), o = get().clock; if (c.phase !== o.phase || c.pulse !== o.pulse || c.day !== o.day) set({ clock: c }) },
 

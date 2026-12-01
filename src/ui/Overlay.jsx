@@ -12,6 +12,8 @@ import { crowd } from '../three/Crowd'
 import { PoiLabels, Minimap, PoiCard } from './WalkHUD'
 import { walkToOrnament } from '../three/Walk'
 import LetterDesk from './LetterDesk'
+import { LetterBody } from '../pages/Letter'
+import { goToPoi } from '../three/Walk'
 
 const startOwn = () => useStore.getState().beginOwn()
 
@@ -154,7 +156,13 @@ function Explore({ brand }) {
     {walking && <Coach />}
     <button type="button" className="mode" onClick={() => useStore.setState({ exploreMode: walking ? 'orbit' : 'walk', poi: null, focus: null })}>{walking ? 'Tree view' : 'Walk around'}</button>
     {s.heroHook >= 0 && s.view !== 'tree' && !fo && !s.poi && <button type="button" className="btn ghost findme" onClick={() => useStore.setState({ focus: 'hero' })}>Find my ornament</button>}
-    {!fo && <PoiCard brand={brand} onOwn={startOwn} bottom={s.view === 'tree' ? 108 : 16} />}
+    {/* a letter to Santa is opened at the postbox: an envelope rises out of it; away from the postbox, a way back */}
+    {s.letter && walking && s.poi === 'post' ? <div className="letterstage" role="dialog" aria-label="A letter to Santa"><div className="ls-in">
+        <LetterBody token={s.letter.token} first={s.letter} onOpened={() => chime([784, 988, 1174.7, 1568], .13, .09)}
+          onWrite={() => useStore.setState({ letter: null, santa: true })} onLeave={() => useStore.setState({ letter: null, poi: null })} />
+      </div></div>
+      : s.letter ? <button type="button" className="pill pulse lettercall" onClick={() => goToPoi('post')}>✉️ {s.letter.state === 'sealed' ? `A letter is waiting for you at Santa's postbox` : `Back to Santa's postbox`}</button>
+      : !fo && <PoiCard brand={brand} onOwn={startOwn} bottom={s.view === 'tree' ? 108 : 16} />}
     {fo && <div className="fcard"><div className="who"><b>{fo.name}</b><span>{DESIGN_META[fo.design].label} · {fo.you ? (s.view === 'open' ? 'just now' : 'your ornament') : `hung ${ago(fo.mins)}`}</span></div>
       {foWish ? <button type="button" className="btn primary" onClick={() => { ensure(); useStore.setState({ reading: foWish }) }}>Open wish</button>
         : canWish(fo) && (s.wished.includes(fo.cid) ? <span className="done">Wished ✓</span> : <button type="button" className="btn primary" onClick={() => useStore.setState({ wishTo: { id: fo.cid, name: fo.name } })}>Wish back</button>)}

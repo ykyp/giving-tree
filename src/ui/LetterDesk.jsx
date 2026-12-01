@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { get, post, myBranches } from '../lib/api'
 import { copy } from '../../shared/copy.js'
 import { LETTER_MAX } from '../../shared/moderation.js'
-import ShareRow from './ShareRow'
+import ShareRow, { phoneOf } from './ShareRow'
 
 const KEY = 'gt3-letters'
 const mine = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]') } catch (e) { return [] } }
@@ -38,7 +38,8 @@ export default function LetterDesk({ tree = 'global', treeName, onDone }) {
   const postIt = async e => { e.preventDefault(); if (busy || !santa.trim()) return; setBusy(true); setErr('')
     try { const r = await post('letter', { tree, from, santa, text }); const l = { token: r.token, santa: first(santa), tree, at: Date.now() }; remember(l); setSent(l); setLetters(mine()); setStep('posted') }
     catch (x) { setErr(say(x)); if (x.code === 'bad_letter') setStep('write') } setBusy(false) }
-  const another = () => { setText(''); setSanta(''); setSent(null); setStep('write') }
+  const [num, setNum] = useState(''), to = phoneOf(num)
+  const another = () => { setText(''); setSanta(''); setSent(null); setNum(''); setStep('write') }
 
   if (step === 'posted') return (
     <div className="card-form letterdesk" role="status">
@@ -46,7 +47,10 @@ export default function LetterDesk({ tree = 'global', treeName, onDone }) {
       <h2>Posted. Now give {sent.santa} the key.</h2>
       <p className="sub">Your letter is in the postbox{treeName ? ` on ${treeName}` : ''}. Send {sent.santa} this link: it is the only way in.</p>
       <p className="linkbox">{linkOf(sent.token)}</p>
-      <ShareRow text={copy.santaKey({ santa: sent.santa })} link={linkOf(sent.token)} subject="A letter to Santa" />
+      <label htmlFor="ldNum">{sent.santa}'s mobile number <small>(optional)</small></label>
+      <input id="ldNum" className="field" type="tel" inputMode="tel" autoComplete="off" value={num} maxLength={22} placeholder="+357 99 123456" onChange={e => setNum(e.target.value)} />
+      <p className="fine ld-num" aria-live="polite">{!num.trim() ? `Type it and the buttons below go straight to ${sent.santa}. The number stays on your phone: it is never sent to us.` : !to ? 'That does not look like a mobile number yet.' : to.intl ? `WhatsApp and Text now open a chat with ${sent.santa}, with the message written. You just press send.` : `Text now goes straight to ${sent.santa}. For WhatsApp, add the country code (for example +357).`}</p>
+      <ShareRow text={copy.santaKey({ santa: sent.santa })} link={linkOf(sent.token)} subject="A letter to Santa" to={to} toName={sent.santa} />
       <p className="fine">Send it to {sent.santa} and nobody else. The first person to open the letter is the only one who ever can.</p>
       <div className="btnrow"><button type="button" className="btn ghost" onClick={another}>Write another</button>{onDone && <button type="button" className="btn ghost" onClick={onDone}>Back to the square</button>}</div>
     </div>

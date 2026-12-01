@@ -18,12 +18,22 @@ const Icon = ({ d }) => <svg viewBox="0 0 24 24" fill="none" stroke="currentColo
  * the share sheet and the link is copied, ready to paste into Instagram's Link sticker. Where the browser cannot hand
  * over a file, the picture is saved instead.
  */
-export default function ShareRow({ text, link, subject = 'The Giving Tree', onShare, story }) {
+/** A typed mobile number, tidied: `intl` is its digits with country code (for WhatsApp), `sms` what a text link takes. Null if it is not a number yet. */
+export function phoneOf(v) {
+  let n = String(v || '').replace(/[\s().-]/g, ''); if (n.startsWith('00')) n = '+' + n.slice(2)
+  if (!/^\+?\d{6,15}$/.test(n)) return null
+  return { sms: n, intl: n.startsWith('+') && n.length >= 9 ? n.slice(1) : null }
+}
+/**
+ * `to`, when given (see phoneOf), sends WhatsApp and Message straight to that number: the chat opens with the message
+ * already written, and it goes from the person's own phone. The number is used in those two links and nowhere else.
+ */
+export default function ShareRow({ text, link, subject = 'The Giving Tree', onShare, story, to = null, toName = '' }) {
   const [note, setNote] = useState(''), full = `${text} ${link}`, canShare = typeof navigator !== 'undefined' && !!navigator.share
   const ways = [
-    ['WhatsApp', `https://wa.me/?text=${enc(full)}`, true],
+    ['WhatsApp', `https://wa.me/${to?.intl || ''}?text=${enc(full)}`, true, to?.intl && toName],
     ['Telegram', `https://t.me/share/url?url=${enc(link)}&text=${enc(text)}`, true],
-    ['Message', `sms:?&body=${enc(full)}`, false],
+    ['Message', `sms:${to?.sms || ''}?&body=${enc(full)}`, false, to && toName],
     ['Email', `mailto:?subject=${enc(subject)}&body=${enc(full)}`, false],
   ]
   const more = async () => { onShare?.(); try { await navigator.share({ title: subject, text, url: link }) } catch (e) {} }
@@ -41,8 +51,8 @@ export default function ShareRow({ text, link, subject = 'The Giving Tree', onSh
   const copy = () => { onShare?.(); try { navigator.clipboard.writeText(full).then(() => setNote('Copied. Paste it into a message.'), () => setNote(link)) } catch (e) { setNote(link) } }
   return (
     <div className="sharerow">
-      <div className="sr-ways">{ways.map(([name, href, tab]) =>
-        <a key={name} className="sr" href={href} {...(tab ? { target: '_blank', rel: 'noopener noreferrer' } : {})} onClick={() => onShare?.()}><Icon d={ICONS[name]} /><span>{name}</span></a>)}</div>
+      <div className="sr-ways">{ways.map(([name, href, tab, direct]) =>
+        <a key={name} className={'sr' + (direct ? ' direct' : '')} href={href} {...(tab ? { target: '_blank', rel: 'noopener noreferrer' } : {})} onClick={() => onShare?.()}><Icon d={ICONS[name]} /><span>{direct ? `${name === 'Message' ? 'Text' : name} ${direct}` : name}</span></a>)}</div>
       {story && <button type="button" className="btn ghost sr-story" onClick={toStory}><Icon d={ICONS.Story} />Instagram story</button>}
       <div className="btnrow">{canShare && <button type="button" className="btn ghost" onClick={more}>More…</button>}<button type="button" className="btn ghost" onClick={copy}>Copy link</button></div>
       <p className="fine" role="status">{note}</p>
