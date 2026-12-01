@@ -17,7 +17,7 @@ export const GLOBAL_TREE = { slug: 'global', kind: 'global', name: 'The Giving T
 export const givingComplete = g => !!(g.enabled && g.agreementSigned && g.sponsor && g.charityName && g.charityReg && g.perGift > 0 && g.cap > 0)
 
 const SCENE = ['no_webgl', 'gl_lost', 'gl_restored', 'scene_error', 'chunk_error', 'tier_low']
-const EMPTY = () => ({ trees: {}, cards: {}, tokens: {}, kids: {}, wishes: {}, wishList: {}, opens: {}, gifts: [], events: [], returned: {}, reminders: {}, previews: {}, limits: {}, removals: [], sent: {}, reports: {}, seq: 0 })
+const EMPTY = () => ({ trees: {}, cards: {}, tokens: {}, kids: {}, wishes: {}, wishList: {}, opens: {}, gifts: [], events: [], returned: {}, reminders: {}, previews: {}, limits: {}, removals: [], sent: {}, letters: {}, reports: {}, seq: 0 })
 
 export function memoryRepo({ load, save, now = Date.now, seed = [] } = {}) {
   const s = { ...EMPTY(), ...(load?.() || {}) }
@@ -25,7 +25,7 @@ export function memoryRepo({ load, save, now = Date.now, seed = [] } = {}) {
   const persist = () => save?.(s)
   const copy = v => v == null ? null : structuredClone(v)
   /** Wishes and emails are deleted on 1 February. */
-  const purge = () => { if (now() >= WIPE_AT && (Object.keys(s.wishes).length || Object.keys(s.reminders).length || Object.keys(s.sent).length)) { s.wishes = {}; s.wishList = {}; s.reminders = {}; s.sent = {}; persist() } }
+  const purge = () => { if (now() >= WIPE_AT && (Object.keys(s.wishes).length || Object.keys(s.reminders).length || Object.keys(s.sent).length || Object.keys(s.letters || {}).length)) { s.wishes = {}; s.wishList = {}; s.reminders = {}; s.sent = {}; s.letters = {}; persist() } }
   const cardsOf = slug => Object.values(s.cards).filter(c => c.tree === slug)
   const opensOf = id => Object.entries(s.opens).filter(([k]) => k.startsWith(id + '|')).map(([, o]) => o)
 
@@ -38,7 +38,7 @@ export function memoryRepo({ load, save, now = Date.now, seed = [] } = {}) {
     async reportTree(slug, device, at) { (s.reports[slug] ||= {})[device] ||= at; persist(); return Object.keys(s.reports[slug]).length },
     async takeDownTree(slug, at) { const t = s.trees[slug]; if (!t || t.kind === 'global') return false; t.published = false; t.takenDownAt = at; persist(); return true },
     async setGiving(slug, giving) { const t = s.trees[slug]; if (!t) return null; t.giving = { ...t.giving, ...giving, given: t.giving.given }; persist(); return copy(t) },
-    async counts(slug) { purge(); const ids = new Set(cardsOf(slug).map(c => c.id)); return { ornaments: cardsOf(slug).filter(c => !c.hidden).length, wishes: Object.values(s.wishes).filter(w => ids.has(w.to) && w.status === 'ok').length } },
+    async counts(slug) { purge(); const ids = new Set(cardsOf(slug).map(c => c.id)); return { ornaments: cardsOf(slug).filter(c => !c.hidden).length, wishes: Object.values(s.wishes).filter(w => ids.has(w.to) && w.status === 'ok').length, letters: Object.values(s.letters || {}).filter(l => l.tree === slug && l.status === 'ok').length } },
     /** Newest first. `since` is the cursor from the last call; only newer ornaments come back. */
     async latestOrnaments(slug, since = 0, n = 120) {
       const list = cardsOf(slug).filter(c => !c.hidden && c.seq > since).sort((a, b) => b.seq - a.seq).slice(0, n)
@@ -80,6 +80,12 @@ export function memoryRepo({ load, save, now = Date.now, seed = [] } = {}) {
     async decideWish(id, status) { if (!s.wishes[id]) return null; s.wishes[id].status = status; persist(); return status },
     async oldestWaiting() { purge(); const q = Object.values(s.wishes).filter(w => w.status === 'review'); return q.length ? Math.min(...q.map(w => w.at)) : null },
 
+    // ---- letters to Santa: one writer, one reader ----
+    async postLetter({ tree, from, santa, text, device, at }) { purge(); const token = rid(24); (s.letters ||= {})[token] = { token, tree, from, santa, text, device, reader: null, readAt: null, status: 'ok', at }; persist(); return { token } },
+    async getLetter(token) { purge(); const l = (s.letters || {})[token]; return l ? { ...l } : null },
+    /** Binds a sealed letter to the first device that opens it, never the writer's. Says nothing: read it back to see who has it. */
+    async openLetter(token, device, at) { const l = (s.letters || {})[token]; if (l && !l.reader && l.device !== device) { l.reader = device; l.readAt = at; persist() } },
+    async reportLetter(token) { const l = (s.letters || {})[token]; if (l) { l.status = 'reported'; persist() } },
     // ---- wishes sent to someone who has no ornament yet ----
     async sendWish({ tree, from, to, text, design = null, device, status, at }) { purge(); const token = rid(24); s.sent[token] = { token, tree, from, to, text, design, device, status, at, claimedBy: null, claimedAt: null }; persist(); return { token } },
     /** Never includes the words. */

@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { bootApi, get, post, myBranches } from '../lib/api'
 import { copy, SITE } from '../../shared/copy.js'
-import { LEDE, WAYS, FINE, STEPS, ICONS, HERO_ALT } from '../../shared/shell.js'
+import { LEDE, WAYS, FINE, STEPS, SANTA, ICONS, HERO_ALT } from '../../shared/shell.js'
 import { DESIGN_META } from '../config'
 import ShareRow from '../ui/ShareRow'
 import { clockOf, daysToChristmas, YEAR } from '../../shared/season.js'
@@ -109,6 +109,7 @@ export default function Home() {
           <ol className="steps">{STEPS.map((st, i) => <li key={st.title} className="step"><span className="num">{i + 1}</span><Icon k={st.icon} /><h3>{st.title}</h3><p>{st.text}</p></li>)}</ol></section>
         <section className="band" aria-labelledby="ways"><h2 id="ways">Three ways to begin</h2>
           <div className="paths">{WAYS.map(w => <a key={w.href} className="path" href={w.href} onClick={w.mode ? pick(w.mode) : undefined}><Icon k={w.icon} /><h3>{w.title}</h3><p>{w.text}</p><span className="go">{w.short} <Icon k="arrow" /></span></a>)}</div></section>
+        <section className="band santa-band" aria-labelledby="santa"><a className="path wide" href={SANTA.href}><span className="env sealed" aria-hidden="true"><i /></span><div><h2 id="santa">{SANTA.title}</h2><p>{SANTA.text}</p><span className="go">{SANTA.go} <Icon k="arrow" /></span></div></a></section>
       </>}
       <footer className="foot-note"><p>{FINE}</p><p><a href="/about">About and privacy</a></p></footer>
     </main>
