@@ -28,7 +28,7 @@ export const about = ({ operator, contact } = {}) => [
   { h: 'Who runs this', p: [operator ? `${SITE} is run by ${operator}.` : `${SITE} is a small, independent project.`, contact ? `You can write to ${contact}.` : null, 'It is made for adults. Please do not use it if you are under 18.'] },
   { h: 'What is kept', p: ['The first name on your ornament, the ornament you chose and where it hangs, and the words of your wish.', 'If you make an ornament for a friend: both first names and the wish, until they hang it.', 'A random number for your phone, kept only in scrambled form. It is how the tree knows one wish per person and stops one phone flooding it.', 'No accounts, no passwords, no email addresses, no surnames.'] },
   { h: 'Who can read what', p: ['The wish on your own ornament can be read by anyone who visits the tree.', 'Wishes other people leave for you can only be read with your key, your private link, and not before Christmas morning.', 'A wish that breaks the rules can be reported by anyone and is hidden while the team looks at it.'] },
-  { h: 'Letters to Santa', p: ['A letter keeps your first name, the first name of the person you chose as Santa, and your words.', 'The site shows it to two phones only: the one that wrote it, and the first one to open it with the key you send. It is kept in the site\'s database, which only the people who run the site can reach.', 'The person who opens it can report it, which destroys it. Letters are deleted with everything else on 1 February 2027.'] },
+  { h: 'Letters to Santa', p: ['A letter to Santa keeps your first name, the first name of the person you chose as Santa, and your words. A letter from Santa keeps your first name, the first name of the person it is for, and the words. Your name is shown to that person only if you asked for it, and not before Christmas morning.', 'The site shows it to two phones only: the one that wrote it, and the first one to open it with the key you send. It is kept in the site\'s database, which only the people who run the site can reach.', 'The person who opens it can report it, which destroys it. Letters are deleted with everything else on 1 February 2027.'] },
   { h: 'On your phone', p: ['One cookie holding that random number, for six months.', 'In the browser\'s own storage: your key, the name you signed with, which trees you have already lit, and the keys of letters you have posted.', 'There is no advertising and no tracking. The lettering is loaded from Google Fonts, which sees your phone\'s address when it does.'] },
   { h: 'How long', p: ['Everything is deleted on 1 February 2027: ornaments, wishes and the scrambled numbers.'] },
   { h: 'Removing your ornament', p: ['Open your own link (your key) and choose "Remove my ornament". It leaves the tree at once and its wishes are deleted.', contact ? `If you have lost your key, write to ${contact} with the tree and the name on the ornament.` : 'If you have lost your key, the ornament is still deleted with everything else on 1 February 2027.'] },
@@ -54,7 +54,7 @@ export const WAYS = [
   { href: '/?start=wish', mode: 'wish', icon: 'gift', short: 'Make one for a friend', title: 'Make an ornament for a friend', text: 'Pick one, add their name and a wish. They hang it, and open the wish on Christmas morning.' },
 ]
 /** The fourth way in, on its own band: a letter to Santa that one chosen person reads. */
-export const SANTA = { href: '/santa', title: 'Write a letter to Santa', text: 'Write it, sign it, and choose the one person who is Santa this year. You send them the key; only they can open it.', go: 'Write to Santa' }
+export const SANTA = { href: '/santa', title: 'Letters to and from Santa', text: 'Write to Santa and choose the one person who is Santa this year. Or tell Santa what to say to someone, and it arrives from the North Pole, signed by him.', go: 'Write to Santa', href2: '/santa?write=from', go2: 'A letter from Santa' }
 export const STEPS = [
   { icon: 'ornament', title: 'Hang your ornament', text: 'Pick one you like, put your first name on it and tuck your wish inside. It takes a minute.' },
   { icon: 'heart', title: 'Share it', text: 'Friends open your wish, hang their own next to yours, and can leave you a wish back.' },
@@ -85,7 +85,7 @@ const landing = () => `<main class="landing">
 <ol class="steps">${STEPS.map((st, i) => `<li class="step"><span class="num">${i + 1}</span>${icon(st.icon)}<h3>${st.title}</h3><p>${st.text}</p></li>`).join('')}</ol></section>
 <section class="band" aria-labelledby="ways"><h2 id="ways">Three ways to begin</h2>
 <div class="paths">${WAYS.map(w => `<a class="path" href="${w.href}">${icon(w.icon)}<h3>${w.title}</h3><p>${w.text}</p><span class="go">${w.short} ${icon('arrow')}</span></a>`).join('')}</div></section>
-<section class="band santa-band" aria-labelledby="santa"><a class="path wide" href="${SANTA.href}"><span class="env sealed" aria-hidden="true"><i></i></span><div><h2 id="santa">${SANTA.title}</h2><p>${SANTA.text}</p><span class="go">${SANTA.go} ${icon('arrow')}</span></div></a></section>
+<section class="band santa-band" aria-labelledby="santa"><a class="path wide" href="${SANTA.href}"><span class="env sealed" aria-hidden="true"><i></i></span><div><h2 id="santa">${SANTA.title}</h2><p>${SANTA.text}</p><span class="go">${SANTA.go} ${icon('arrow')}</span></div></a><p class="santa-more"><a href="${SANTA.href2}">🎅 ${SANTA.go2} ${icon('arrow')}</a></p></section>
 <footer class="foot-note"><p>${FINE}</p><p><a href="/about">About and privacy</a></p></footer>
 </main>`
 const pre = inner => `<main class="pre">${inner}</main>`
@@ -110,6 +110,9 @@ export const pages = {
   // A letter's own address. First names only: the words are never in the page, and loading it opens nothing.
   letter: ({ from, santa }) => ({ path: '/s/', noindex: true, image: '/og-wish.jpg', imageAlt: 'A wrapped parcel under a Christmas tree', title: `${from} has written to Santa`, description: `A letter to Santa, for ${santa} only. This year Santa is you, ${santa}.`,
     body: pre(`<h1>${esc(from)} has written to Santa</h1><p class="lede">This year Santa is ${esc(santa)}. Only ${esc(santa)} can open the letter.</p><p class="fine">Loading.</p>`) }),
+  // A letter from Santa: the recipient's first name only. Never who asked Santa to write it, and never the words.
+  santaLetter: ({ to }) => ({ path: '/s/', noindex: true, image: '/og-wish.jpg', imageAlt: 'A wrapped parcel under a Christmas tree', title: `A letter from Santa for ${to}`, description: `Santa has left a letter at the postbox for ${to}. Only ${to} can open it.`,
+    body: pre(`<h1>A letter from Santa for ${esc(to)}</h1><p class="lede">It is waiting at the postbox. Only ${esc(to)} can open it.</p><p class="fine">Loading.</p>`) }),
   about: who => ({ path: '/about', title: `About and privacy · ${SITE}`, description: `Who runs ${SITE}, what it keeps, who can read your wish, and how to remove your ornament.`,
     body: `<main class="pre about"><p class="fine"><a href="/">${SITE}</a></p><h1>About and privacy</h1>${about(who).map(s => `<h2>${esc(s.h)}</h2>${s.p.map(t => `<p>${esc(t)}</p>`).join('')}`).join('')}</main>` }),
   missing: what => ({ path: '/', noindex: true, status: 404, title: SITE, description: `We couldn't find that ${what}.`,

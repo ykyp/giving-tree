@@ -109,7 +109,7 @@ export default function Home() {
           <ol className="steps">{STEPS.map((st, i) => <li key={st.title} className="step"><span className="num">{i + 1}</span><Icon k={st.icon} /><h3>{st.title}</h3><p>{st.text}</p></li>)}</ol></section>
         <section className="band" aria-labelledby="ways"><h2 id="ways">Three ways to begin</h2>
           <div className="paths">{WAYS.map(w => <a key={w.href} className="path" href={w.href} onClick={w.mode ? pick(w.mode) : undefined}><Icon k={w.icon} /><h3>{w.title}</h3><p>{w.text}</p><span className="go">{w.short} <Icon k="arrow" /></span></a>)}</div></section>
-        <section className="band santa-band" aria-labelledby="santa"><a className="path wide" href={SANTA.href}><span className="env sealed" aria-hidden="true"><i /></span><div><h2 id="santa">{SANTA.title}</h2><p>{SANTA.text}</p><span className="go">{SANTA.go} <Icon k="arrow" /></span></div></a></section>
+        <section className="band santa-band" aria-labelledby="santa"><a className="path wide" href={SANTA.href}><span className="env sealed" aria-hidden="true"><i /></span><div><h2 id="santa">{SANTA.title}</h2><p>{SANTA.text}</p><span className="go">{SANTA.go} <Icon k="arrow" /></span></div></a><p className="santa-more"><a href={SANTA.href2}>🎅 {SANTA.go2} <Icon k="arrow" /></a></p></section>
       </>}
       <footer className="foot-note"><p>{FINE}</p><p><a href="/about">About and privacy</a></p></footer>
     </main>

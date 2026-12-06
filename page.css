@@ -453,3 +453,27 @@ body:has(.landing){padding:0}
 @keyframes pfpuff{from{opacity:.9;transform:scale(.3)}to{opacity:0;transform:translateY(-22px) scale(1.5)}}
 @media (prefers-reduced-motion:reduce){.letter,.lt-w,.sparks i,.stamp,.answer,.pf-paper,.pf-env,.pf-box,.pf-puff{animation:none!important;opacity:1}.sparks,.pf-paper,.pf-puff{display:none}}
 .phone:has(.lettercall) .hint{display:none}
+
+/* ---- letters from Santa (specs/020): the switch, Santa's paper, his envelope, the choices ---- */
+.desks{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--line);margin-bottom:6px}
+.desks button{font:inherit;font-weight:600;font-size:14px;padding:10px 8px;border:0;border-radius:999px;background:none;color:#d6dbec;cursor:pointer}.desks button.on{background:linear-gradient(#ffd68f,#f2b25c);color:#3b2406}
+.letter.santa{background:linear-gradient(#fdf6e3,#f4e7c5);border:1px solid #d9b866;outline:3px double rgba(165,18,42,.55);outline-offset:-9px;padding:30px 26px 26px}
+.sp-head{display:flex;flex-direction:column;align-items:center;text-align:center;gap:1px;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid rgba(165,18,42,.35);font-family:var(--f-display),Georgia,serif;color:#8f1024}
+.sp-head b{font-weight:400;font-size:21px;letter-spacing:.02em}.sp-head small{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#9a6a2a}.sp-crest{font-size:26px;line-height:1}
+.letter.santa .lt-sign{font-family:"Great Vibes",cursive;font-size:44px;line-height:1;color:#8f1024;margin-top:10px!important;padding-right:52px}
+.sp-seal{position:absolute;right:16px;bottom:16px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-family:"Great Vibes",cursive;font-size:28px;color:#7a5410;background:radial-gradient(circle at 35% 30%,#ffe9a8,#d9a53a 60%,#a87616);box-shadow:0 3px 8px rgba(0,0,0,.35),inset 0 0 0 3px rgba(122,84,16,.35)}
+.sp-write{display:block;width:100%;min-height:150px;border:0;background:none;resize:none;font:inherit;color:inherit;padding:0;outline:none}.sp-write::placeholder{color:rgba(59,36,6,.4)}
+.letterdesk .letter.santa{animation:none;font-size:22px;max-width:none}
+.starters{display:flex;flex-wrap:wrap;gap:6px}.chip{font:inherit;font-size:13px;padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#d6dbec;cursor:pointer;text-align:left}.chip:hover,.chip:focus-visible{border-color:var(--gold);outline:none}
+.choices{display:flex;flex-direction:column;gap:8px}.choice{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);cursor:pointer}
+.choice.on{border-color:var(--gold);background:rgba(242,196,109,.12)}.choice input{grid-row:span 2;accent-color:#f2b25c;width:18px;height:18px}.choice b{font-weight:600}.choice span{font-size:13.5px;color:var(--muted)}
+/* Santa's envelope: red, with a gold seal and a North Pole postmark */
+.env.santa{background:linear-gradient(#cf1f3e,#a5122a)}.env.santa::before{background:linear-gradient(to bottom right,transparent 49.4%,rgba(255,214,143,.5) 50%,transparent 50.6%),linear-gradient(to bottom left,transparent 49.4%,rgba(255,214,143,.5) 50%,transparent 50.6%)}
+.env.santa i{background:radial-gradient(circle at 35% 30%,#ffe9a8,#d9a53a 60%,#a87616)}
+.env.santa::after{content:"NORTH POLE";position:absolute;right:8px;top:7px;padding:2px 5px;border:1.5px solid rgba(255,227,173,.8);border-radius:50px;font:600 7px/1.2 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:.12em;color:rgba(255,227,173,.9);transform:rotate(8deg)}
+.env.big.santa::after{font-size:9px;right:12px;top:10px}
+/* the reader's word back to Santa: a handwritten note at the foot of his letter, not a rubber stamp */
+.stamp.back{position:static;display:block;max-width:none;margin:14px 60px 0 0;padding:8px 0 0;border:0;border-top:1px dashed rgba(31,106,69,.5);border-radius:0;background:none;mix-blend-mode:normal;color:#1f6a45;text-transform:none;text-align:left;font-family:Caveat,cursive;font-size:24px;letter-spacing:0;transform:none;animation:inkin .5s ease-out both}
+.stamp.back::before{content:"P.S. ";opacity:.7}
+.helper{margin:0;padding:10px 14px;border-radius:12px;background:rgba(242,196,109,.14);border:1px solid rgba(242,196,109,.5);text-align:center}
+.santa-more{margin:12px 0 0;text-align:center}.santa-more a{display:inline-flex;align-items:center;gap:8px;color:var(--gold);font-weight:600;text-decoration:none}.santa-more svg{width:18px;height:18px}
