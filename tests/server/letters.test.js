@@ -55,3 +55,19 @@ test('a letter to Santa: names and length are checked, five a day, none once the
   assert.equal((await call('POST', 'letter', { body: LETTER, dev: 'Z', clock: '2027-01-02T12:00:00Z' })).status, 410)
   assert.match((await call('GET', 'page/santa')).text, /<title>Write a letter to Santa/)
 })
+
+test("a letter to Santa: its reader can answer with one of three stamps, and the writer sees it", async () => {
+  const { call } = world()
+  const { token } = (await call('POST', 'letter', { body: LETTER, dev: 'W' })).json
+  assert.equal((await call('POST', `letter/${token}/stamp`, { body: { stamp: 'nice' }, dev: 'T' })).status, 403) // not opened yet
+  assert.equal((await call('POST', `letter/${token}/open`, { dev: 'T' })).json.stamp, null)
+  assert.equal((await call('POST', `letter/${token}/stamp`, { body: { stamp: 'nice' }, dev: 'W' })).status, 403)
+  assert.equal((await call('POST', `letter/${token}/stamp`, { body: { stamp: 'nice' }, dev: 'X' })).status, 403)
+  assert.equal((await call('POST', `letter/${token}/stamp`, { body: { stamp: 'Dear Maria, free text' }, dev: 'T' })).json.error, 'bad_stamp')
+  assert.equal((await call('POST', `letter/${token}/stamp`, { body: { stamp: 'nice' }, dev: 'T' })).json.stamp, 'nice')
+  assert.equal((await call('GET', `letter/${token}`, { dev: 'W' })).json.stamp, 'nice')
+  assert.equal((await call('GET', `letter/${token}`, { dev: 'T' })).json.stamp, 'nice')
+  assert.equal('stamp' in (await call('GET', `letter/${token}`, { dev: 'X' })).json, false)
+  assert.equal((await call('POST', `letter/${token}/stamp`, { body: { stamp: 'hoho' }, dev: 'T' })).json.stamp, 'hoho')
+  assert.equal((await call('GET', `letter/${token}`, { dev: 'W' })).json.stamp, 'hoho')
+})

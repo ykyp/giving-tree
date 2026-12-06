@@ -81,11 +81,12 @@ export function memoryRepo({ load, save, now = Date.now, seed = [] } = {}) {
     async oldestWaiting() { purge(); const q = Object.values(s.wishes).filter(w => w.status === 'review'); return q.length ? Math.min(...q.map(w => w.at)) : null },
 
     // ---- letters to Santa: one writer, one reader ----
-    async postLetter({ tree, from, santa, text, device, at }) { purge(); const token = rid(24); (s.letters ||= {})[token] = { token, tree, from, santa, text, device, reader: null, readAt: null, status: 'ok', at }; persist(); return { token } },
+    async postLetter({ tree, from, santa, text, device, at }) { purge(); const token = rid(24); (s.letters ||= {})[token] = { token, tree, from, santa, text, device, reader: null, readAt: null, stamp: null, status: 'ok', at }; persist(); return { token } },
     async getLetter(token) { purge(); const l = (s.letters || {})[token]; return l ? { ...l } : null },
     /** Binds a sealed letter to the first device that opens it, never the writer's. Says nothing: read it back to see who has it. */
     async openLetter(token, device, at) { const l = (s.letters || {})[token]; if (l && !l.reader && l.device !== device) { l.reader = device; l.readAt = at; persist() } },
     async reportLetter(token) { const l = (s.letters || {})[token]; if (l) { l.status = 'reported'; persist() } },
+    async stampLetter(token, stamp) { const l = (s.letters || {})[token]; if (l) { l.stamp = stamp; persist() } },
     // ---- wishes sent to someone who has no ornament yet ----
     async sendWish({ tree, from, to, text, design = null, device, status, at }) { purge(); const token = rid(24); s.sent[token] = { token, tree, from, to, text, design, device, status, at, claimedBy: null, claimedAt: null }; persist(); return { token } },
     /** Never includes the words. */

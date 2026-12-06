@@ -174,13 +174,15 @@ async function route(req, repo, env, ctx) {
     let l = await repo.getLetter(b1); if (!l || l.status !== 'ok') throw fail(404, 'no_letter')
     const mine = l.device === device, tr = await repo.getTree(l.tree), env = { from: l.from, santa: l.santa, tree: { slug: tr.slug, name: tr.name } }
     // Looking never opens it and never shows the words, except to the device that wrote them.
-    if (GET && !b2) return mine ? { ...env, state: 'mine', text: l.text, readAt: l.readAt } : l.reader === device ? { ...env, state: 'open', text: l.text } : { ...env, state: l.reader ? 'taken' : 'sealed' }
+    if (GET && !b2) return mine ? { ...env, state: 'mine', text: l.text, readAt: l.readAt, stamp: l.stamp ?? null } : l.reader === device ? { ...env, state: 'open', text: l.text, stamp: l.stamp ?? null } : { ...env, state: l.reader ? 'taken' : 'sealed' }
     if (POST && b2 === 'open') {
       if (mine) throw fail(400, 'own_letter')
       if (!l.reader) { await repo.openLetter(l.token, device, t); l = await repo.getLetter(l.token) } // the first device wins; everyone reads back who that was
       if (l.reader !== device) throw fail(409, 'taken')
-      return { ...env, text: l.text }
+      return { ...env, text: l.text, stamp: l.stamp ?? null }
     }
+    // Santa's answer: one of three stamps, from the one who opened it. It can be changed, never written.
+    if (POST && b2 === 'stamp') { if (l.reader !== device) throw fail(403, 'not_yours'); if (!['nice', 'see', 'hoho'].includes(body.stamp)) throw fail(400, 'bad_stamp'); await repo.stampLetter(l.token, body.stamp); return { ok: true, stamp: body.stamp } }
     if (POST && b2 === 'report') { if (l.reader !== device) throw fail(403, 'not_yours'); await repo.reportLetter(l.token); return { ok: true } }
   }
 

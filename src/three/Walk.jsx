@@ -49,7 +49,13 @@ export default function Walk() {
     const d = V(); camera.getWorldDirection(d); walk.yaw = inside ? Math.atan2(-d.x, -d.z) : 0; walk.pitch = inside ? clamp(Math.asin(d.y), -.5, .5) : -.04
     walk.target = null; walk.look = inside ? null : V(0, 6.8, 0); walk.from = { p: c.clone(), q: camera.quaternion.clone(), fov: camera.fov }; walk.enter = now(); shared.scene = scene
     // somewhere to go straight away (the postbox from "Write to Santa", or /t/<tree>?at=post)
-    const goal = useStore.getState().walkGoal; if (goal) { useStore.setState({ walkGoal: null }); walkToPoi(goal) }
+    const goal = useStore.getState().walkGoal
+    if (goal) {
+      // someone arriving for a letter came for the envelope, not the walk: start a few steps from the postbox
+      const p = POIS.find(q => q.id === goal)
+      if (p && useStore.getState().letter && !inside) { walk.pos.set(p.stand[0] - 1.6, 0, p.stand[1] - 3.4); collide(walk.pos); walk.yaw = Math.atan2(-(p.look[0] - walk.pos.x), -(p.look[2] - walk.pos.z)); walk.look = null }
+      useStore.setState({ walkGoal: null }); walkToPoi(goal)
+    }
     return () => { walk.target = null; camera.fov = 40; camera.updateProjectionMatrix() }
   }, [])
 
@@ -80,6 +86,8 @@ export default function Walk() {
   useFrame((_, dtRaw) => {
     const t = now(), dt = Math.min(dtRaw, 1 / 20)
     if (walk.target) {
+      // someone arriving for a letter is at the postbox within two and a half seconds, however slowly the phone draws
+      if (walk.poi && t - walk.markerT > 2.5 && useStore.getState().letter) walk.pos.set(walk.target.x, 0, walk.target.z)
       const dx = walk.target.x - walk.pos.x, dz = walk.target.z - walk.pos.z, dist = Math.hypot(dx, dz)
       if (dist < .12) { walk.target = null; walk.speed = 0
         if (walk.poi) { const p = POIS.find(q => q.id === walk.poi); walk.look = V(...p.look); useStore.setState({ poi: walk.poi }); walk.poi = null }
