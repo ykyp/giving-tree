@@ -127,7 +127,7 @@ async function route(req, repo, env, ctx) {
   if (GET && a === 'page') {
     const html = (p, cache) => ({ type: 'text/html; charset=utf-8', text: page(p, origin), status: p.status, headers: { 'cache-control': cache || 'no-store', ...(p.noindex ? { 'x-robots-tag': 'noindex' } : {}) } })
     if (b1 === 'santa') return html(pages.santa(), 'public, s-maxage=300')
-    if (b1 === 's') { const l = await repo.getLetter(String(b2 || '')); if (!l || l.status !== 'ok') return html(pages.missing('letter')); return html(pages.letter({ from: l.from, santa: l.santa })) } // names only: never the words, and loading it opens nothing
+    if (b1 === 's') { const l = await repo.getLetter(String(b2 || '')); if (!l || l.status !== 'ok') return html(pages.missing('letter')); return html(l.kind === 'from_santa' ? pages.santaLetter({ to: l.santa }) : pages.letter({ from: l.from, santa: l.santa })) } // names only: never the words, and loading it opens nothing
     if (b1 === 'about') return html(pages.about({ operator: env.operator, contact: env.contact }), 'public, s-maxage=300')
     if (b1 === 't') { const tree = await repo.getTree(String(b2 || '')); if (!tree || !tree.published) return html(pages.missing('tree')); return html(pages.tree({ tree: treeView(tree), counts: await repo.counts(tree.slug) }), 'public, s-maxage=60') }
     if (b1 === 'c') {
@@ -161,18 +161,25 @@ async function route(req, repo, env, ctx) {
     return { ok: true }
   }
 
-  // ---- letters to Santa (specs/017-letters-to-santa): one writer, and one reader chosen by the writer ----
+  // ---- letters at Santa's postbox: one writer, and one reader chosen by the writer ----
+  //   to Santa   (specs/017): the writer names the one person who is Santa this year; that person reads it
+  //   from Santa (specs/020): the writer tells Santa what to say to someone; it arrives under Santa's name, and the
+  //                           writer's own name is shown to nobody else, unless they asked to be named on Christmas morning
   if (POST && a === 'letter' && !b1) {
     if (t >= FROZEN_UTC) throw fail(410, 'frozen')
-    const tree = await treeBySlug(repo, body.tree || 'global'), from = firstName(body.from), santa = firstName(body.santa), text = String(body.text || '').trim()
-    if (!from || badName(from) || !santa || badName(santa)) throw fail(400, 'bad_name')
+    const fromSanta = body.kind === 'from', tree = await treeBySlug(repo, body.tree || 'global'), from = firstName(body.from), other = firstName(fromSanta ? body.to : body.santa), text = String(body.text || '').trim()
+    if (!from || badName(from) || !other || badName(other)) throw fail(400, 'bad_name')
     if (!text || text.length > LETTER_MAX) throw fail(400, 'bad_letter')
+    if (fromSanta && flagWish(text)) throw fail(400, 'not_santa') // it will carry Santa's name, so what the word check would stop is refused outright
     await limit(repo, device, 'letter', null, t)
-    return repo.postLetter({ tree: tree.slug, from, santa, text, device, at: t }) // { token }: the key the writer hands to their Santa
+    return repo.postLetter({ tree: tree.slug, from, santa: other, text, device, at: t, kind: fromSanta ? 'from_santa' : 'to_santa', reveal: fromSanta && body.reveal === true }) // { token }: the key the writer hands over
   }
   if (a === 'letter' && b1) {
     let l = await repo.getLetter(b1); if (!l || l.status !== 'ok') throw fail(404, 'no_letter')
-    const mine = l.device === device, tr = await repo.getTree(l.tree), env = { from: l.from, santa: l.santa, tree: { slug: tr.slug, name: tr.name } }
+    const mine = l.device === device, tr = await repo.getTree(l.tree), fromSanta = l.kind === 'from_santa'
+    // who it is from and for. Santa's helper is named to their own device, and to the reader only if they asked and Christmas has come.
+    const env = fromSanta ? { kind: 'from', to: l.santa, from: mine || (l.reveal && t >= RELEASE_UTC) ? l.from : null, reveal: l.reveal, tree: { slug: tr.slug, name: tr.name } }
+      : { kind: 'to', from: l.from, santa: l.santa, tree: { slug: tr.slug, name: tr.name } }
     // Looking never opens it and never shows the words, except to the device that wrote them.
     if (GET && !b2) return mine ? { ...env, state: 'mine', text: l.text, readAt: l.readAt, stamp: l.stamp ?? null } : l.reader === device ? { ...env, state: 'open', text: l.text, stamp: l.stamp ?? null } : { ...env, state: l.reader ? 'taken' : 'sealed' }
     if (POST && b2 === 'open') {
@@ -181,8 +188,8 @@ async function route(req, repo, env, ctx) {
       if (l.reader !== device) throw fail(409, 'taken')
       return { ...env, text: l.text, stamp: l.stamp ?? null }
     }
-    // Santa's answer: one of three stamps, from the one who opened it. It can be changed, never written.
-    if (POST && b2 === 'stamp') { if (l.reader !== device) throw fail(403, 'not_yours'); if (!['nice', 'see', 'hoho'].includes(body.stamp)) throw fail(400, 'bad_stamp'); await repo.stampLetter(l.token, body.stamp); return { ok: true, stamp: body.stamp } }
+    // The reader's answer: one of three, fixed. Santa's stamps on a letter to him; a word back to Santa on a letter from him.
+    if (POST && b2 === 'stamp') { if (l.reader !== device) throw fail(403, 'not_yours'); if (!(fromSanta ? ['thanks', 'believe', 'cookies'] : ['nice', 'see', 'hoho']).includes(body.stamp)) throw fail(400, 'bad_stamp'); await repo.stampLetter(l.token, body.stamp); return { ok: true, stamp: body.stamp } }
     if (POST && b2 === 'report') { if (l.reader !== device) throw fail(403, 'not_yours'); await repo.reportLetter(l.token); return { ok: true } }
   }
 

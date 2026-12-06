@@ -10,7 +10,7 @@ test('a letter to Santa: sealed until opened, then only the first device that op
   const { token } = (await call('POST', 'letter', { body: LETTER, dev: 'W' })).json; assert.equal(token.length, 24)
   // looking at it, as any device or a preview robot, shows names only and opens nothing
   const look = (await call('GET', `letter/${token}`, { dev: 'T' })).json
-  assert.deepEqual(look, { from: 'Maria', santa: 'Tom', tree: { slug: 'global', name: look.tree.name }, state: 'sealed' })
+  assert.deepEqual(look, { kind: 'to', from: 'Maria', santa: 'Tom', tree: { slug: 'global', name: look.tree.name }, state: 'sealed' })
   const page = await call('GET', `page/s/${token}`, { dev: 'bot', ua: 'WhatsApp/2.23 A' })
   assert.match(page.text, /<title>Maria has written to Santa<\/title>/); assert.match(page.text, /noindex/); assert.equal(/SECRETLETTER/.test(page.text), false); assert.equal(page.text.includes(token), false)
   assert.equal((await call('GET', `letter/${token}`, { dev: 'T' })).json.state, 'sealed')
@@ -70,4 +70,48 @@ test("a letter to Santa: its reader can answer with one of three stamps, and the
   assert.equal('stamp' in (await call('GET', `letter/${token}`, { dev: 'X' })).json, false)
   assert.equal((await call('POST', `letter/${token}/stamp`, { body: { stamp: 'hoho' }, dev: 'T' })).json.stamp, 'hoho')
   assert.equal((await call('GET', `letter/${token}`, { dev: 'W' })).json.stamp, 'hoho')
+})
+
+const FROM_SANTA = { kind: 'from', tree: 'global', from: 'Maria', to: 'Tom', text: 'Dear Tom, SANTAWORDS I saw how kind you were this year. Something good is coming.' }
+
+test('a letter from Santa: the helper is never named to anyone else, the first device to open it is its only reader', async () => {
+  const { call } = world()
+  const { token } = (await call('POST', 'letter', { body: FROM_SANTA, dev: 'W' })).json
+  const look = (await call('GET', `letter/${token}`, { dev: 'T' })).json
+  assert.equal(look.kind, 'from'); assert.equal(look.to, 'Tom'); assert.equal(look.from, null); assert.equal(look.state, 'sealed'); assert.equal('text' in look, false)
+  const page = await call('GET', `page/s/${token}`, { dev: 'bot' })
+  assert.match(page.text, /<title>A letter from Santa for Tom<\/title>/); assert.equal(/Maria|SANTAWORDS/.test(page.text), false); assert.match(page.text, /noindex/)
+  // the helper sees their own letter and their own name, and cannot use up the opening
+  const own = (await call('GET', `letter/${token}`, { dev: 'W' })).json; assert.equal(own.state, 'mine'); assert.equal(own.from, 'Maria'); assert.match(own.text, /SANTAWORDS/)
+  assert.equal((await call('POST', `letter/${token}/open`, { dev: 'W' })).json.error, 'own_letter')
+  const opened = (await call('POST', `letter/${token}/open`, { dev: 'T' })).json
+  assert.match(opened.text, /SANTAWORDS/); assert.equal(opened.from, null); assert.equal(JSON.stringify(opened).includes('Maria'), false)
+  assert.equal((await call('POST', `letter/${token}/open`, { dev: 'X' })).status, 409)
+  // kept secret, it stays secret after Christmas too
+  const xmas = (await call('GET', `letter/${token}`, { dev: 'T', clock: '2026-12-25T09:00:00Z' })).json; assert.equal(xmas.state, 'open'); assert.equal(xmas.from, null)
+  // the reader answers Santa with one of three fixed answers (not Santa's own stamps), and the helper sees it
+  assert.equal((await call('POST', `letter/${token}/stamp`, { body: { stamp: 'nice' }, dev: 'T' })).json.error, 'bad_stamp')
+  assert.equal((await call('POST', `letter/${token}/stamp`, { body: { stamp: 'cookies' }, dev: 'T' })).json.stamp, 'cookies')
+  assert.equal((await call('GET', `letter/${token}`, { dev: 'W' })).json.stamp, 'cookies')
+  assert.equal((await call('GET', 'tree/global')).json.counts.letters, 1)
+})
+
+test('a letter from Santa: a helper who asked to be named is named on Christmas morning, not before', async () => {
+  const { call } = world()
+  const { token } = (await call('POST', 'letter', { body: { ...FROM_SANTA, reveal: true }, dev: 'W' })).json
+  const before = (await call('POST', `letter/${token}/open`, { dev: 'T' })).json; assert.equal(before.from, null); assert.equal(before.reveal, true)
+  assert.equal((await call('GET', `letter/${token}`, { dev: 'T', clock: '2026-12-24T09:59:00Z' })).json.from, null)
+  assert.equal((await call('GET', `letter/${token}`, { dev: 'T', clock: '2026-12-25T08:00:00Z' })).json.from, 'Maria')
+  // someone who never opened it learns nothing more on Christmas morning than that it was opened elsewhere... and the name, since the helper chose to be named
+  assert.equal((await call('GET', `letter/${token}`, { dev: 'X', clock: '2026-12-25T08:00:00Z' })).json.state, 'taken')
+  assert.equal(/Maria/.test((await call('GET', `page/s/${token}`, { clock: '2026-12-25T08:00:00Z' })).text), false)
+})
+
+test("a letter from Santa: words Santa wouldn't say are refused, and a letter to Santa cannot take Santa's answers", async () => {
+  const { call } = world()
+  const bad = await call('POST', 'letter', { body: { ...FROM_SANTA, text: 'Dear Tom, call me on 07700 900123' }, dev: 'W' }); assert.equal(bad.json.error, 'not_santa')
+  assert.equal((await call('POST', 'letter', { body: { ...FROM_SANTA, to: '' }, dev: 'W' })).json.error, 'bad_name')
+  const { token } = (await call('POST', 'letter', { body: LETTER, dev: 'W' })).json; await call('POST', `letter/${token}/open`, { dev: 'T' })
+  assert.equal((await call('GET', `letter/${token}`, { dev: 'T' })).json.kind, 'to')
+  assert.equal((await call('POST', `letter/${token}/stamp`, { body: { stamp: 'thanks' }, dev: 'T' })).json.error, 'bad_stamp')
 })

@@ -74,7 +74,7 @@ export default function Overlay({ brand }) {
       {s.treeShare && <TreeSheet onClose={() => useStore.setState({ treeShare: false })} />}
       {s.santa && <div className="sheetmodal" role="dialog" aria-label="A letter to Santa"><div className="sm-in">
         <button type="button" className="x" aria-label="Close" onClick={() => useStore.setState({ santa: false })}>×</button>
-        <LetterDesk tree={s.tree.slug} treeName={s.tree.name} onDone={() => useStore.setState({ santa: false })} onPosted={() => { setTimeout(() => chime([523.25, 659.25, 783.99], .14, .09), 1300); useStore.setState(st => ({ counts: { ...st.counts, letters: (st.counts.letters || 0) + 1 } })) }} />
+        <LetterDesk mode={s.santa === 'from' ? 'from' : 'to'} tree={s.tree.slug} treeName={s.tree.name} onDone={() => useStore.setState({ santa: false })} onPosted={() => { setTimeout(() => chime([523.25, 659.25, 783.99], .14, .09), 1300); useStore.setState(st => ({ counts: { ...st.counts, letters: (st.counts.letters || 0) + 1 } })) }} />
       </div></div>}
       {s.reading && <ReadWish />}
       {s.wishTo && <WishTo />}
@@ -158,10 +158,10 @@ function Explore({ brand }) {
     {s.heroHook >= 0 && s.view !== 'tree' && !fo && !s.poi && <button type="button" className="btn ghost findme" onClick={() => useStore.setState({ focus: 'hero' })}>Find my ornament</button>}
     {/* a letter to Santa is opened at the postbox: an envelope rises out of it; away from the postbox, a way back */}
     {s.letter && walking && s.poi === 'post' ? <div className="letterstage" role="dialog" aria-label="A letter to Santa"><div className="ls-in">
-        <LetterBody token={s.letter.token} first={s.letter} onOpened={() => chime([784, 988, 1174.7, 1568], .13, .09)}
-          onWrite={() => useStore.setState({ letter: null, santa: true })} onLeave={() => useStore.setState({ letter: null, poi: null })} />
+        <LetterBody token={s.letter.token} first={s.letter} onOpened={() => s.letter.kind === 'from' ? chime([1568, 2093, 1568, 2093, 1568, 2093, 2349, 2093], .09, .07) /* sleigh bells */ : chime([784, 988, 1174.7, 1568], .13, .09)}
+          onWrite={mode => useStore.setState({ letter: null, santa: mode || true })} onLeave={() => useStore.setState({ letter: null, poi: null })} />
       </div></div>
-      : s.letter ? <button type="button" className="pill pulse lettercall" onClick={() => goToPoi('post')}>✉️ {s.letter.state === 'sealed' ? `A letter is waiting for you at Santa's postbox` : `Back to Santa's postbox`}</button>
+      : s.letter ? <button type="button" className="pill pulse lettercall" onClick={() => goToPoi('post')}>{s.letter.kind === 'from' ? '🎅' : '✉️'} {s.letter.state !== 'sealed' ? `Back to Santa's postbox` : s.letter.kind === 'from' ? `Santa has left a letter for you at the postbox` : `A letter is waiting for you at Santa's postbox`}</button>
       : !fo && <PoiCard brand={brand} onOwn={startOwn} bottom={s.view === 'tree' ? 108 : 16} />}
     {fo && <div className="fcard"><div className="who"><b>{fo.name}</b><span>{DESIGN_META[fo.design].label} · {fo.you ? (s.view === 'open' ? 'just now' : 'your ornament') : `hung ${ago(fo.mins)}`}</span></div>
       {foWish ? <button type="button" className="btn primary" onClick={() => { ensure(); useStore.setState({ reading: foWish }) }}>Open wish</button>

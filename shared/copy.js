@@ -9,6 +9,8 @@ const shortCharity = g => g.charity.name.replace(/^a UK /, 'a ')
 
 /** Santa's answer to a letter: the one who opened it picks a stamp, and the writer sees it. */
 export const STAMPS = { nice: 'On the nice list', see: "I'll see what I can do", hoho: 'Ho ho ho!' }
+/** The answers someone can give back to a letter from Santa. */
+export const THANKS = { thanks: 'Thank you, Santa!', believe: 'I knew you were real', cookies: "I'll leave cookies out" }
 export const copy = {
   /** The message someone sends to ask people for a wish. */
   invite: () => 'I hung an ornament on the Giving Tree, with my wish inside. Open it, then hang yours next to mine 🎄',
@@ -50,6 +52,8 @@ export const copy = {
   /** The message that goes with the link of a tree made for a group. */
   /** Letters to Santa: what the writer sends to the one person who will read it. */
   santaKey: ({ santa }) => `${santa}, I've written my letter to Santa, and this year Santa is you. Only you can open it, so keep it to yourself 🎅✉️`,
+  /** What goes with the key to a letter from Santa: written in Santa's voice, and never naming who asked him. */
+  fromSantaKey: ({ to }) => `Ho ho ho, ${to}! A letter has come for you from the North Pole. It is waiting at my postbox, and only you can open it 🎅✉️`,
   treeInvite: ({ name }) => `Hang your ornament on ${name}, our tree on the Giving Tree. Add your wish, and open everyone else's 🎄`,
   /** What the square says before Christmas, instead of a greeting that would be early. */
   countdown: ({ days }) => days > 1 ? `${days} days to Christmas` : days === 1 ? 'Christmas is tomorrow' : 'Merry Christmas',
