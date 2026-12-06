@@ -74,7 +74,7 @@ export default function Overlay({ brand }) {
       {s.treeShare && <TreeSheet onClose={() => useStore.setState({ treeShare: false })} />}
       {s.santa && <div className="sheetmodal" role="dialog" aria-label="A letter to Santa"><div className="sm-in">
         <button type="button" className="x" aria-label="Close" onClick={() => useStore.setState({ santa: false })}>×</button>
-        <LetterDesk tree={s.tree.slug} treeName={s.tree.name} onDone={() => useStore.setState({ santa: false })} />
+        <LetterDesk tree={s.tree.slug} treeName={s.tree.name} onDone={() => useStore.setState({ santa: false })} onPosted={() => { setTimeout(() => chime([523.25, 659.25, 783.99], .14, .09), 1300); useStore.setState(st => ({ counts: { ...st.counts, letters: (st.counts.letters || 0) + 1 } })) }} />
       </div></div>}
       {s.reading && <ReadWish />}
       {s.wishTo && <WishTo />}

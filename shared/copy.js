@@ -7,6 +7,8 @@ export const amt = p => p < 100 ? p + 'p' : money(p)
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`
 const shortCharity = g => g.charity.name.replace(/^a UK /, 'a ')
 
+/** Santa's answer to a letter: the one who opened it picks a stamp, and the writer sees it. */
+export const STAMPS = { nice: 'On the nice list', see: "I'll see what I can do", hoho: 'Ho ho ho!' }
 export const copy = {
   /** The message someone sends to ask people for a wish. */
   invite: () => 'I hung an ornament on the Giving Tree, with my wish inside. Open it, then hang yours next to mine 🎄',

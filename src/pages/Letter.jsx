@@ -4,7 +4,7 @@
 //   Letter      /s/<key> as a plain page, for phones without 3D (or /s/<key>?plain)
 import { useEffect, useState } from 'react'
 import { bootApi, get, post } from '../lib/api'
-import { SITE } from '../../shared/copy.js'
+import { SITE, STAMPS } from '../../shared/copy.js'
 
 /**
  * `first` is what looking at the letter returned ({ from, santa, tree, state, text?, readAt? }).
@@ -16,10 +16,20 @@ export function LetterBody({ token, first, onWrite, onLeave, onOpened }) {
   const open = async () => { if (busy) return; setBusy(true); setErr('')
     try { const [l] = await Promise.all([post(`letter/${token}/open`), new Promise(r => setTimeout(r, 650))]); setD(x => ({ ...x, ...l })); setState('open'); onOpened?.() }
     catch (e) { if (e.code === 'taken') setState('taken'); else if (e.code === 'no_letter') setState('missing'); else setErr("That didn't open. Check your connection and try again.") } setBusy(false) }
+  // Santa's answer: one of three stamps, thumped onto the letter. The writer sees it at their desk.
+  const [stamp, setStamp] = useState(first.stamp || null)
+  const answer = async k => { const was = stamp; setStamp(k); setErr(''); try { await post(`letter/${token}/stamp`, { stamp: k }) } catch (e) { setStamp(was); setErr("That didn't send. Try again.") } }
   const report = async () => { setBusy(true); try { await post(`letter/${token}/report`); setState('reported') } catch (e) { setErr("That didn't work. Try again."); setBusy(false) } }
   const write = label => onWrite ? <button type="button" className="btn primary" onClick={onWrite}>{label}</button> : <a className="btn primary" href={`/santa?at=${d.tree.slug}`}>{label}</a>
   const leave = onLeave ? <button type="button" className="btn ghost" onClick={onLeave}>Walk around</button> : <a className="btn ghost" href={`/t/${d.tree.slug}`}>See {d.tree.name}</a>
-  const paper = <article className="letter" aria-label={`${d.from}'s letter to Santa`}><p className="lt-hi">Dear Santa,</p><p className="lt-body">{d.text}</p><p className="lt-sign">{d.from}</p></article>
+  // the words arrive a few at a time, as if being read by candlelight; the whole letter is there within four seconds
+  const words = String(d.text || '').split(/(\s+)/), gap = Math.min(55, 3600 / Math.max(1, words.length))
+  const paper = <article className="letter" aria-label={`${d.from}'s letter to Santa`}>
+    <p className="lt-hi">Dear Santa,</p>
+    <p className="lt-body" aria-label={d.text}>{words.map((w, i) => /^\s+$/.test(w) ? w : <span key={i} className="lt-w" aria-hidden="true" style={{ animationDelay: `${Math.round(500 + i * gap)}ms` }}>{w}</span>)}</p>
+    <p className="lt-sign">{d.from}</p>
+    {stamp && <span className="stamp" key={stamp} role="img" aria-label={`Santa's answer: ${STAMPS[stamp]}`}>{STAMPS[stamp]}</span>}
+  </article>
 
   if (state === 'missing') return <><h1>We couldn't find that letter</h1><p className="lede">It may have been removed, or the link may be incomplete.</p>{leave}</>
   if (state === 'reported') return <><h1>The letter is gone</h1><p className="lede">Nobody can read it now. Thank you for telling us.</p>{leave}</>
@@ -32,9 +42,14 @@ export function LetterBody({ token, first, onWrite, onLeave, onOpened }) {
     <p className="fine">Not {d.santa}? Please leave it sealed. Whoever opens it first is the only one who ever can.</p>
   </>
   if (state === 'open') return <>
+    <span className="sparks" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ '--a': `${i * 25.7}deg`, '--d': `${60 + (i % 4) * 22}px`, animationDelay: `${(i % 5) * 40}ms` }} />)}</span>
     <h1>For Santa's eyes only</h1>
     {paper}
-    <p className="fine">This letter is yours now, on this phone: nobody else can open it, even with the same link. {d.from} can see that you have opened it.</p>
+    <div className="answer" role="group" aria-label={`Santa's answer for ${d.from}`}>
+      <p className="fine">{stamp ? `${d.from} will see Santa's answer. You can change it.` : `Santa, what is your answer for ${d.from}?`}</p>
+      <div className="stamps">{Object.entries(STAMPS).map(([k, label]) => <button key={k} type="button" className={'stampbtn' + (stamp === k ? ' on' : '')} aria-pressed={stamp === k} onClick={() => answer(k)}>{label}</button>)}</div>
+    </div>
+    <p className="fine">This letter is yours now, on this phone: nobody else can open it, even with the same link.</p>
     <div className="btnrow">{write('Write your own letter')}{leave}</div>
     {asking ? <div className="confirm" role="alertdialog" aria-label="Report this letter"><p className="fine">Report this letter? It will be destroyed and nobody will be able to read it again.</p>
         <div className="btnrow"><button type="button" className="btn ghost danger" disabled={busy} onClick={report}>Report and destroy</button><button type="button" className="btn ghost" onClick={() => setAsking(false)}>Keep it</button></div></div>
@@ -49,7 +64,7 @@ export function LetterBody({ token, first, onWrite, onLeave, onOpened }) {
   </>
   return <>
     <h1>Your letter to Santa</h1>
-    <p className="lede">{d.readAt ? `${d.santa} has opened it.` : `${d.santa} has not opened it yet. Send them this page's link: only they should open it.`}</p>
+    <p className="lede">{d.readAt ? `${d.santa} has opened it${stamp ? ', and Santa has answered' : ''}.` : `${d.santa} has not opened it yet. Send them this page's link: only they should open it.`}</p>
     {paper}
     <div className="btnrow">{write('Back to the writing desk')}{onLeave && leave}</div>
   </>

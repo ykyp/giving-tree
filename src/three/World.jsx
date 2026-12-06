@@ -450,11 +450,17 @@ function Postbox() {
   const sign = useMemo(() => canvasTex(512, 160, (x, w, h) => { x.fillStyle = '#f3ead6'; x.fillRect(0, 0, w, h); x.strokeStyle = '#a5122a'; x.lineWidth = 8; x.strokeRect(8, 8, w - 16, h - 16)
     x.fillStyle = '#a5122a'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '78px "Great Vibes", cursive'; x.fillText('Letters to Santa', w / 2, h / 2 + 6) }), [])
   const red = { color: 0xb3122e, roughness: .35, metalness: .2, envMapIntensity: 1.2 }
+  // while a sealed letter is waiting for this visitor, the slot glows and breathes
+  const waiting = useStore(s => s.letter?.state === 'sealed'), halo = useRef(), slot = useRef()
+  useFrame(() => { if (!halo.current) return; const k = waiting ? .55 + .45 * Math.sin(now() * 2.6) : 0
+    halo.current.material.opacity += (k * .9 - halo.current.material.opacity) * .1; halo.current.visible = halo.current.material.opacity > .01
+    slot.current.material.emissiveIntensity = halo.current.material.opacity * 3 })
   return (<group position={[POSTBOX.x, 0, POSTBOX.z]} rotation={[0, Math.atan2(-POSTBOX.x, -POSTBOX.z), 0]}>
     <mesh position={[0, .08, 0]}><cylinderGeometry args={[.42, .46, .16, 24]} /><meshStandardMaterial color={0x1a1a24} /></mesh>
     <mesh position={[0, .85, 0]}><cylinderGeometry args={[.36, .38, 1.4, 24]} /><meshStandardMaterial {...red} /></mesh>
     <mesh position={[0, 1.55, 0]}><sphereGeometry args={[.4, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial {...red} /></mesh>
-    <mesh position={[0, 1.22, .36]}><boxGeometry args={[.36, .05, .04]} /><meshStandardMaterial color={0x111111} /></mesh>
+    <mesh ref={slot} position={[0, 1.22, .36]}><boxGeometry args={[.36, .05, .04]} /><meshStandardMaterial color={0x111111} emissive="#ffcf7a" emissiveIntensity={0} /></mesh>
+    <sprite ref={halo} position={[0, 1.22, .5]} scale={[2.2, 2.2, 1]} visible={false}><spriteMaterial map={glow} color="#ffc56b" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} /></sprite>
     <mesh position={[0, 2.25, 0]}><planeGeometry args={[1.4, .44]} /><meshStandardMaterial map={sign} side={THREE.DoubleSide} roughness={.8} emissive="#ffffff" emissiveMap={sign} emissiveIntensity={.3} /></mesh>
     <mesh position={[0, 1.95, -.02]}><boxGeometry args={[.05, .6, .05]} /><meshStandardMaterial color={0x1a1a24} /></mesh>
     <mesh position={[0, 1.96, 0]}><sphereGeometry args={[.42, 16, 8, 0, Math.PI * 2, 0, Math.PI / 3]} /><meshStandardMaterial color={0xf0f4fb} roughness={.9} /></mesh>

@@ -3,7 +3,7 @@
 // itself and remembers the keys of letters posted from this phone, so the writer can see whether Santa has opened them.
 import { useEffect, useState } from 'react'
 import { get, post, myBranches } from '../lib/api'
-import { copy } from '../../shared/copy.js'
+import { copy, STAMPS } from '../../shared/copy.js'
 import { LETTER_MAX } from '../../shared/moderation.js'
 import ShareRow, { phoneOf } from './ShareRow'
 
@@ -23,24 +23,30 @@ function Posted({ l }) {
   useEffect(() => { get(`letter/${l.token}`).then(setInfo, e => setInfo({ gone: e.code === 'no_letter' })) }, [l.token])
   return (
     <li className="ld-item">
-      <div><b>To Santa ({l.santa})</b><span>{!info ? 'Checking…' : info.gone ? 'No longer in the postbox' : info.readAt ? `${l.santa} opened it on ${day(info.readAt)}` : `Posted ${day(l.at)} · not opened yet`}</span></div>
+      <div><b>To Santa ({l.santa})</b><span>{!info ? 'Checking…' : info.gone ? 'No longer in the postbox' : info.readAt ? `${l.santa} opened it on ${day(info.readAt)}${info.stamp ? ` · Santa's answer: “${STAMPS[info.stamp]}”` : ''}` : `Posted ${day(l.at)} · not opened yet`}</span></div>
       {info && !info.gone && !info.readAt && <button type="button" className="btn text" aria-expanded={again} onClick={() => setAgain(a => !a)}>{again ? 'Hide' : 'Send the key again'}</button>}
       {again && <div className="ld-again"><ShareRow text={copy.santaKey({ santa: l.santa })} link={linkOf(l.token)} subject="A letter to Santa" /></div>}
     </li>
   )
 }
 
-export default function LetterDesk({ tree = 'global', treeName, onDone }) {
+export default function LetterDesk({ tree = 'global', treeName, onDone, onPosted }) {
   const [step, setStep] = useState('write'), [text, setText] = useState(''), [from, setFrom] = useState(signedBefore), [santa, setSanta] = useState('')
   const [err, setErr] = useState(''), [busy, setBusy] = useState(false), [sent, setSent] = useState(null), [letters, setLetters] = useState(mine)
   const left = LETTER_MAX - text.length
   const next = e => { e.preventDefault(); if (!text.trim() || !from.trim()) return; setErr(''); setStep('santa') }
   const postIt = async e => { e.preventDefault(); if (busy || !santa.trim()) return; setBusy(true); setErr('')
-    try { const r = await post('letter', { tree, from, santa, text }); const l = { token: r.token, santa: first(santa), tree, at: Date.now() }; remember(l); setSent(l); setLetters(mine()); setStep('posted') }
+    try { const r = await post('letter', { tree, from, santa, text }); const l = { token: r.token, santa: first(santa), tree, at: Date.now() }; remember(l); setSent(l); setLetters(mine()); setStep('posting'); onPosted?.(); setTimeout(() => setStep('posted'), matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 2100) } // the letter is folded, sealed and dropped in the postbox first
     catch (x) { setErr(say(x)); if (x.code === 'bad_letter') setStep('write') } setBusy(false) }
   const [num, setNum] = useState(''), to = phoneOf(num)
   const another = () => { setText(''); setSanta(''); setSent(null); setNum(''); setStep('write') }
 
+  if (step === 'posting') return (
+    <div className="card-form letterdesk postfx" role="status" aria-label="Posting your letter">
+      <div className="pf-stage" aria-hidden="true"><span className="pf-paper" /><span className="env sealed pf-env"><i /></span><span className="pf-box"><i /></span><span className="pf-puff" /></div>
+      <p className="sub">Folding it, sealing it, and into the postbox it goes…</p>
+    </div>
+  )
   if (step === 'posted') return (
     <div className="card-form letterdesk" role="status">
       <span className="env sealed" aria-hidden="true"><i /></span>
